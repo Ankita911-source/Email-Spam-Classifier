@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Spam Classifier</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📧 Email Spam Classifier</h1>
+            <p class="subtitle">AI-Powered Email Classification System</p>
+        </header>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Enter Email Message</h2>
+                <form id="classifyForm" method="POST" action="/predict">
+                    <textarea 
+                        id="messageInput" 
+                        name="message" 
+                        placeholder="Type or paste your email message here..."
+                        required
+                    ></textarea>
+                    
+                    <button type="submit" class="btn-primary">
+                        <span class="btn-text">Classify Message</span>
+                        <span class="btn-icon">🔍</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="result-section" id="resultSection" style="display: none;">
+                <div class="result-card">
+                    <h2>Classification Result</h2>
+                    
+                    <div class="result-badge" id="resultBadge">
+                        <span id="resultText"></span>
+                    </div>
+
+                    <div class="confidence-section">
+                        <div class="confidence-label">
+                            <span>Confidence Level</span>
+                            <span id="confidenceValue"></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+
+                    <div class="probabilities">
+                        <div class="prob-item">
+                            <span class="prob-label">Ham Probability</span>
+                            <span class="prob-value" id="hamProb"></span>
+                        </div>
+                        <div class="prob-item">
+                            <span class="prob-label">Spam Probability</span>
+                            <span class="prob-value" id="spamProb"></span>
+                        </div>
+                    </div>
+
+                    <button class="btn-secondary" onclick="resetForm()">
+                        Classify Another Message
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-section">
+                <h2>Performance Metrics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">98.45%</div>
+                        <div class="stat-label">Training Accuracy</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">97.58%</div>
+                        <div class="stat-label">Testing Accuracy</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">0.99</div>
+                        <div class="stat-label">Spam Precision</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">0.97</div>
+                        <div class="stat-label">Ham Precision</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+    <p>🛡️ Protecting your inbox with AI</p>
+</footer>
+    </div>
+
+    <script>
+        document.getElementById('classifyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="btn-text">Analyzing...</span><span class="btn-icon">⏳</span>';
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                displayResult(data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span class="btn-text">Classify Message</span><span class="btn-icon">🔍</span>';
+            }
+        });
+
+        function displayResult(data) {
+            const resultSection = document.getElementById('resultSection');
+            const resultBadge = document.getElementById('resultBadge');
+            const resultText = document.getElementById('resultText');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const progressFill = document.getElementById('progressFill');
+            const hamProb = document.getElementById('hamProb');
+            const spamProb = document.getElementById('spamProb');
+            
+            resultText.textContent = data.prediction.toUpperCase();
+            confidenceValue.textContent = data.confidence.toFixed(2) + '%';
+            progressFill.style.width = data.confidence + '%';
+            hamProb.textContent = (data.ham_probability * 100).toFixed(2) + '%';
+            spamProb.textContent = (data.spam_probability * 100).toFixed(2) + '%';
+            
+            if (data.prediction === 'spam') {
+                resultBadge.className = 'result-badge spam';
+                progressFill.className = 'progress-fill spam';
+            } else {
+                resultBadge.className = 'result-badge ham';
+                progressFill.className = 'progress-fill ham';
+            }
+            
+            document.querySelector('.input-section').style.display = 'none';
+            resultSection.style.display = 'block';
+            resultSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('classifyForm').reset();
+            document.querySelector('.input-section').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.querySelector('.input-section').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
